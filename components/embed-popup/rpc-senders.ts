@@ -833,3 +833,63 @@ export async function sendCloseSessionRPC({
     // Don't throw - we'll still disconnect even if RPC fails
   }
 }
+
+
+/**
+ * Send `najeeb.page_changed` RPC to Zain when the visitor moves to another page on their own.
+ * Contract: https://suzukinajeebauto.com/schemas/zain-rpc.json (v1)
+ */
+export async function sendPageChangedRPC({
+  room,
+  route,
+  title,
+  rpcTimeout = 5000,
+}: {
+  room: Room;
+  route: string;
+  title?: string;
+  rpcTimeout?: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (room.state !== "connected") {
+    return { ok: false, error: "Room not connected" };
+  }
+
+  const agentParticipant = Array.from(room.remoteParticipants.values()).find(
+    (p) => p.isAgent
+  );
+
+  if (!agentParticipant) {
+    console.log("[NAJEEB.PAGE_CHANGED RPC] Agent not present yet, skipping");
+    return { ok: false, error: "Agent not found" };
+  }
+
+  const cleanRoute = String(route || "/").split("?")[0].split("#")[0] || "/";
+  const payloadObj: { route: string; title?: string } = {
+    route: cleanRoute,
+    ...(title && title.trim() ? { title: title.trim() } : {}),
+  };
+
+  try {
+    console.log("[NAJEEB.PAGE_CHANGED RPC] Sending:", payloadObj);
+    const rawResponse = await room.localParticipant.performRpc({
+      destinationIdentity: agentParticipant.identity,
+      method: "najeeb.page_changed",
+      payload: JSON.stringify(payloadObj),
+      responseTimeout: rpcTimeout,
+    });
+    try {
+      const parsed = JSON.parse(rawResponse) as { ok?: boolean; error?: string };
+      console.log("[NAJEEB.PAGE_CHANGED RPC] Response:", parsed);
+      return {
+        ok: parsed.ok !== false,
+        ...(parsed.error ? { error: parsed.error } : {}),
+      };
+    } catch {
+      return { ok: true };
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.warn("[NAJEEB.PAGE_CHANGED RPC] Failed:", msg);
+    return { ok: false, error: msg };
+  }
+}

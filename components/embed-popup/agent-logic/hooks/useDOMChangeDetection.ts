@@ -14,7 +14,7 @@ import {
   setAddedOrRemovedCallback,
   setUrlChangeCallback,
 } from "@/utils/regenAndDiff";
-import { sendDOMElementsRPC } from "../../rpc-senders";
+import { sendDOMElementsRPC, sendPageChangedRPC } from "../../rpc-senders";
 
 interface UseDOMChangeDetectionOptions {
   room: Room;
@@ -58,6 +58,27 @@ export function useDOMChangeDetection({
             "[DOM DETECTION] URL changed, sending full dom_elements RPC"
           );
           sendDOMElementsRPC({ room });
+
+          // Also emit najeeb.page_changed in non-iframe (direct popup) mode if visitor navigated on their own
+          if (typeof window !== "undefined" && !window.__iframeMode) {
+            const nextRoute = window.location.pathname || "/";
+            const lastAgent = (
+              window as unknown as {
+                __zainLastAgentNav?: { route?: string; at?: number };
+              }
+            ).__zainLastAgentNav;
+            const isRecentAgentNav =
+              Boolean(lastAgent?.route) &&
+              lastAgent?.route === nextRoute &&
+              Date.now() - (lastAgent?.at || 0) < 2500;
+            if (!isRecentAgentNav) {
+              sendPageChangedRPC({
+                room,
+                route: nextRoute,
+                title: document.title || undefined,
+              });
+            }
+          }
         });
       } else {
         console.log(
@@ -170,6 +191,30 @@ export function useDOMChangeDetection({
     window.addEventListener("force-dom-sync", handleForceDomSync);
     return () => {
       window.removeEventListener("force-dom-sync", handleForceDomSync);
+    };
+  }, [room, popupOpen]);
+
+  // Listen for visitor-initiated page changes forwarded from Host Shell -> send `najeeb.page_changed` RPC
+  useEffect(() => {
+    if (!popupOpen) return;
+
+    const handleNajeebPageChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ route?: string; title?: string }>)
+        .detail;
+      if (!detail?.route || room.state !== "connected") return;
+      sendPageChangedRPC({
+        room,
+        route: detail.route,
+        title: detail.title,
+      });
+    };
+
+    window.addEventListener("najeeb-page-changed", handleNajeebPageChanged);
+    return () => {
+      window.removeEventListener(
+        "najeeb-page-changed",
+        handleNajeebPageChanged,
+      );
     };
   }, [room, popupOpen]);
 }

@@ -114,6 +114,47 @@ async function executeAction(
         return { success: false, error: "No URL provided" };
       }
 
+      case "najeeb_navigate": {
+        const win = window as unknown as {
+          __suzukiZainNavigate?: (
+            req: Record<string, unknown>,
+          ) => { ok: boolean; error?: string };
+        };
+        if (typeof win.__suzukiZainNavigate === "function") {
+          const res = win.__suzukiZainNavigate(data);
+          const ok = res?.ok === true;
+          return {
+            success: ok,
+            ok,
+            ...(!ok && res?.error ? { error: res.error } : {}),
+          };
+        }
+
+        // Fallback when running outside the Host Shell (e.g. direct extension mode on suzukinajeebauto.com)
+        const action = String(data.action || "navigate").toLowerCase();
+        const kind = String(data.kind || "page").toLowerCase();
+        const newTab =
+          data.new_tab === true ||
+          action === "open_360" ||
+          kind === "view_360" ||
+          kind === "map";
+        const target = String(data.route || data.url || "").trim();
+        if (!target) {
+          return { success: false, ok: false, error: "Missing route or url" };
+        }
+        if (newTab) {
+          const href = String(data.url || data.route || "").trim();
+          window.open(href, "_blank", "noopener,noreferrer");
+          return { success: true, ok: true };
+        }
+        const ok = SiteAutomation.navigate(target);
+        return {
+          success: ok,
+          ok,
+          ...(!ok ? { error: "Navigation failed" } : {}),
+        };
+      }
+
       case "open_mat_select": {
         const success = SiteAutomation.open_mat_select(data.jsId as string);
         return { success, error: success ? undefined : "Element not found" };
@@ -458,6 +499,10 @@ function createIframeEmbed(): void {
     if (messageType === "lk-embed-ready") {
       console.log("[Page Automation] ✅ Iframe ready! Sending DOM...");
       iframeWindow = iframe.contentWindow;
+      // Record current route so initial page load does not emit a spurious visitor page_changed
+      (
+        window as unknown as { __suzukiLastReportedRoute?: string }
+      ).__suzukiLastReportedRoute = window.location.pathname || "/";
       // Send DOM after a delay to ensure everything is ready
       setTimeout(() => {
         const domData = collectDOM();
@@ -496,7 +541,11 @@ function createIframeEmbed(): void {
             lastDOMSnapshot = domData;
             sendDOMToIframe(domData);
           }, 450);
-          if (action === "navigate" || action === "click_button") {
+          if (
+            action === "navigate" ||
+            action === "najeeb_navigate" ||
+            action === "click_button"
+          ) {
             setTimeout(() => {
               const domData = collectDOM();
               lastDOMSnapshot = domData;
@@ -633,12 +682,48 @@ function init(): void {
 
     // Listen for suzuki-frame-load and language updates with debouncing
     window.addEventListener("message", (event: MessageEvent) => {
+      if (!event.data || !event.data.type) return;
+
       if (
-        event.data &&
-        (event.data.type === "suzuki-frame-load" ||
-          event.data.type === "suzuki-frame-lang")
+        event.data.type === "suzuki-frame-load" ||
+        event.data.type === "suzuki-frame-lang"
       ) {
         scheduleIframeDOMSync(450, 1400);
+      }
+
+      if (event.data.type === "suzuki-frame-load") {
+        const nextRoute = String(event.data.path || "/").split("?")[0].split("#")[0] || "/";
+        const nextTitle = String(event.data.title || document.title || "").trim();
+        const winState = window as unknown as {
+          __suzukiLastReportedRoute?: string;
+          __suzukiLastAgentNav?: { route?: string; at?: number };
+        };
+
+        const prevRoute = winState.__suzukiLastReportedRoute;
+        const lastAgent = winState.__suzukiLastAgentNav;
+        const isRecentAgentNav =
+          Boolean(lastAgent?.route) &&
+          lastAgent?.route === nextRoute &&
+          Date.now() - (lastAgent?.at || 0) < 2500;
+
+        winState.__suzukiLastReportedRoute = nextRoute;
+
+        // Notify embed-popup only when the visitor moved to a different page on their own
+        if (
+          iframeWindow &&
+          prevRoute !== undefined &&
+          nextRoute !== prevRoute &&
+          !isRecentAgentNav
+        ) {
+          iframeWindow.postMessage(
+            {
+              type: "lk-page-changed",
+              route: nextRoute,
+              title: nextTitle,
+            },
+            "*",
+          );
+        }
       }
     });
 

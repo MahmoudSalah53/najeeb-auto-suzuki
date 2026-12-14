@@ -10,6 +10,12 @@ import {
   setTripTypeAndDateISO,
   setPassengers,
 } from "@/utils/custom";
+import {
+  ZAIN_PAGE_ROUTES,
+  type NajeebNavigateRequest,
+  type NajeebNavigateResponse,
+  type ZainPageId,
+} from "@/lib/zain-rpc-types";
 
 const bookingStepDelay = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
@@ -36,6 +42,14 @@ const createErrorResponse = (error: string) =>
 
 const createSuccessResponse = (data: Record<string, unknown>) =>
   JSON.stringify({ success: true, ...data });
+
+const createZainNavigateResponse = (
+  ok: boolean,
+  error?: string,
+): string => {
+  const res: NajeebNavigateResponse = ok ? { ok: true } : { ok: false, ...(error ? { error } : {}) };
+  return JSON.stringify(res);
+};
 
 /**
  * Check if running in iframe mode
@@ -66,6 +80,122 @@ async function executeAction(
 }
 
 export const rpcHandlers = {
+  /**
+   * Zain RPC: `najeeb.navigate` (agent -> website)
+   * Contract: https://suzukinajeebauto.com/schemas/zain-rpc.json (v1)
+   */
+  najeebNavigate: async (data: { payload?: string | unknown }) => {
+    const logPrefix = "[NAJEEB.NAVIGATE RPC]";
+    console.log(`${logPrefix} 🔵 najeeb.navigate called`, data);
+
+    try {
+      const raw = parsePayload(data);
+      if (!raw || typeof raw !== "object") {
+        return createZainNavigateResponse(false, "Invalid JSON payload");
+      }
+
+      const payload = raw as Partial<NajeebNavigateRequest>;
+      const action =
+        payload.action === "open_360" || payload.kind === "view_360"
+          ? "open_360"
+          : "navigate";
+      const kind = payload.kind || (action === "open_360" ? "view_360" : "page");
+      const lang = payload.lang === "en" ? "en" : "ar";
+      const newTab =
+        payload.new_tab === true ||
+        action === "open_360" ||
+        kind === "view_360" ||
+        kind === "map";
+      const title = typeof payload.title === "string" ? payload.title.trim() : "";
+
+      let route = typeof payload.route === "string" ? payload.route.trim() : "";
+      const url = typeof payload.url === "string" ? payload.url.trim() : "";
+
+      // Fallbacks from car_id or page enum if route is omitted
+      if (!route && kind === "car" && payload.car_id) {
+        route = `/vehicles/${payload.car_id}`;
+      } else if (!route && kind === "page" && payload.page) {
+        const mapped = ZAIN_PAGE_ROUTES[payload.page as ZainPageId];
+        if (mapped) route = mapped;
+      }
+
+      if (!route && !url) {
+        return createZainNavigateResponse(false, "Missing route and url");
+      }
+
+      const normalizedReq: Record<string, unknown> = {
+        v: payload.v ?? 1,
+        action,
+        kind,
+        route,
+        url,
+        new_tab: newTab,
+        car_id: payload.car_id ?? null,
+        page: payload.page ?? null,
+        title,
+        lang,
+      };
+
+      // Update widget status label if Zain sent an Arabic/English title (e.g. «صفحة إرتيجا»)
+      if (typeof window !== "undefined" && title) {
+        try {
+          window.dispatchEvent(
+            new CustomEvent("zain-widget-status", { detail: { title } }),
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      // Track last agent-navigated route for standalone popup mode echo suppression
+      if (typeof window !== "undefined" && !newTab && route) {
+        const cleanRoute = route.split("?")[0].split("#")[0] || "/";
+        (
+          window as unknown as {
+            __zainLastAgentNav?: { route: string; at: number };
+          }
+        ).__zainLastAgentNav = { route: cleanRoute, at: Date.now() };
+      }
+
+      if (isIframeMode()) {
+        if (typeof window.__executeParentAction !== "function") {
+          return createZainNavigateResponse(false, "Iframe bridge not available");
+        }
+        const res = await window.__executeParentAction(
+          "najeeb_navigate",
+          normalizedReq,
+        );
+        const ok = res.ok === true || res.success === true;
+        console.log(`${logPrefix} Result (iframe):`, res);
+        return createZainNavigateResponse(ok, ok ? undefined : res.error || "Navigation failed");
+      }
+
+      // Direct / non-iframe mode
+      const win = window as unknown as {
+        __suzukiZainNavigate?: (
+          req: Record<string, unknown>,
+        ) => { ok: boolean; error?: string };
+      };
+      if (typeof win.__suzukiZainNavigate === "function") {
+        const res = win.__suzukiZainNavigate(normalizedReq);
+        const ok = res?.ok === true;
+        return createZainNavigateResponse(ok, ok ? undefined : res?.error || "Navigation failed");
+      }
+
+      if (newTab) {
+        window.open(url || route, "_blank", "noopener,noreferrer");
+        return createZainNavigateResponse(true);
+      }
+
+      const ok = SiteAutomation.navigate(route || url);
+      return createZainNavigateResponse(ok, ok ? undefined : "Navigation failed");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${logPrefix} Error:`, error);
+      return createZainNavigateResponse(false, msg);
+    }
+  },
+
   navigate: async (data: { payload?: string | unknown }) => {
     const logPrefix = "[NAVIGATION RPC]";
     console.log(`${logPrefix} 🔵 navigate RPC method handler called!`);

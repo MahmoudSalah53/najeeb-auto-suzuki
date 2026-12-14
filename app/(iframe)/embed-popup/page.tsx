@@ -120,13 +120,14 @@ export default function EmbedPopupPage() {
         // Send request to parent
         notifyParent("lk-execute-action", { action, data, requestId });
 
-        // Timeout after 10 seconds
+        // Timeout faster for najeeb_navigate to stay comfortably within Zain's 5s RPC timeout
+        const timeoutMs = action === "najeeb_navigate" ? 4200 : 10000;
         setTimeout(() => {
           if (pendingActionsRef.current.has(requestId)) {
             pendingActionsRef.current.delete(requestId);
-            resolve({ success: false, error: "Action timed out" });
+            resolve({ success: false, ok: false, error: "Action timed out" });
           }
-        }, 10000);
+        }, timeoutMs);
       });
     };
 
@@ -230,6 +231,18 @@ export default function EmbedPopupPage() {
             console.error("[Embed Popup] Error in change callback:", e);
           }
         });
+      }
+
+      // Handle visitor-initiated page changes from parent (for najeeb.page_changed RPC)
+      if (event.data.type === "lk-page-changed" && event.data.route) {
+        window.dispatchEvent(
+          new CustomEvent("najeeb-page-changed", {
+            detail: {
+              route: String(event.data.route),
+              title: event.data.title ? String(event.data.title) : undefined,
+            },
+          }),
+        );
       }
 
       // Handle action result from parent

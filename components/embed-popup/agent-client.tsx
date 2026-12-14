@@ -145,7 +145,15 @@ function AgentClient({ appConfig }: EmbedFixedAgentClientProps) {
     setError,
   });
 
-  // Register RPC methods
+  // Register Zain RPC (`najeeb.navigate`)
+  useRpcMethod({
+    room,
+    popupOpen,
+    methodName: "najeeb.navigate",
+    handler: rpcHandlers.najeebNavigate,
+  });
+
+  // Register general RPC methods
   useRpcMethod({
     room,
     popupOpen,

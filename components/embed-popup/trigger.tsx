@@ -897,6 +897,27 @@ export function Trigger({
   const [tease, setTease] = useState(false);
   const [hover, setHover] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [actionLabel, setActionLabel] = useState<string | null>(null);
+
+  // Show Zain navigation label (e.g. «صفحة إرتيجا») briefly inside widget status
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onZainStatus = (ev: Event) => {
+      const title = (ev as CustomEvent<{ title?: string }>).detail?.title;
+      if (!title) return;
+      setActionLabel(title);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setActionLabel(null);
+      }, 4000);
+    };
+    window.addEventListener("zain-widget-status", onZainStatus);
+    return () => {
+      window.removeEventListener("zain-widget-status", onZainStatus);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   // Inject Cairo Google Font once
   useEffect(() => {
@@ -1222,7 +1243,9 @@ export function Trigger({
   } else if (widgetState === "error") {
     statusText = "تعذّر الاتصال حالياً، حاول مرة أخرى";
   } else if (widgetState === "connected") {
-    statusText = !micOn ? "الميكروفون مقفول" : "متصل الآن";
+    statusText = !micOn
+      ? "الميكروفون مقفول"
+      : actionLabel || "متصل الآن";
   }
 
   const isAgentSpeaking =

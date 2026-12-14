@@ -236,6 +236,141 @@ function buildHostShellHtml(localPath: string, search: string): string {
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
     }
+    /* Zain 360° viewer & Google Maps overlay (shown over page without routing away) */
+    #udeal-zain-overlay {
+      position: fixed;
+      inset: 0;
+      top: var(--ep-bar-h);
+      z-index: 2147483645;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(7, 12, 22, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+    #udeal-zain-overlay.open {
+      display: flex;
+    }
+    #udeal-zain-panel {
+      width: 100%;
+      max-width: 1120px;
+      height: min(82vh, 760px);
+      background: #0b1424;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .uz-overlay-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, #0e1c42 0%, #17295a 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .uz-overlay-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .uz-overlay-badge {
+      background: #007cc5;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+    }
+    .uz-overlay-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .uz-overlay-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .uz-overlay-ext {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .uz-overlay-ext:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .uz-overlay-close {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s;
+    }
+    .uz-overlay-close:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    #udeal-zain-iframe {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #ffffff;
+    }
+    #udeal-zain-toast {
+      position: fixed;
+      top: calc(var(--ep-bar-h) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 2147483644;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(23, 41, 90, 0.94);
+      color: #ffffff;
+      border: 1px solid rgba(0, 124, 197, 0.55);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    #udeal-zain-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -250,6 +385,29 @@ function buildHostShellHtml(localPath: string, search: string): string {
     src="about:blank"
     allow="fullscreen *; geolocation *; autoplay *; clipboard-write *"
   ></iframe>
+
+  <div id="udeal-zain-toast" role="status" aria-live="polite"></div>
+
+  <div id="udeal-zain-overlay" role="dialog" aria-modal="true" aria-labelledby="udeal-zain-overlay-title">
+    <div id="udeal-zain-panel">
+      <div class="uz-overlay-header">
+        <div class="uz-overlay-title-wrap">
+          <span class="uz-overlay-badge" id="udeal-zain-overlay-badge">360°</span>
+          <h2 class="uz-overlay-title" id="udeal-zain-overlay-title"></h2>
+        </div>
+        <div class="uz-overlay-actions">
+          <a id="udeal-zain-overlay-ext" class="uz-overlay-ext" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <button type="button" id="udeal-zain-overlay-close" class="uz-overlay-close" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <iframe
+        id="udeal-zain-iframe"
+        src="about:blank"
+        allow="fullscreen *; autoplay *; geolocation *; gyroscope *; accelerometer *; xr-spatial-tracking *"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div>
 
   <div id="eracoda-demo-notice-overlay" role="dialog" aria-modal="true" aria-labelledby="eracoda-demo-notice-title">
     <div id="eracoda-demo-notice-card">
@@ -278,6 +436,15 @@ function buildHostShellHtml(localPath: string, search: string): string {
       var noticeGo = document.getElementById("eracoda-demo-notice-go");
       var noticeBack = document.getElementById("eracoda-demo-notice-back");
       var noticeClose = document.getElementById("eracoda-demo-notice-close");
+      var zainOverlay = document.getElementById("udeal-zain-overlay");
+      var zainPanel = document.getElementById("udeal-zain-panel");
+      var zainBadge = document.getElementById("udeal-zain-overlay-badge");
+      var zainTitle = document.getElementById("udeal-zain-overlay-title");
+      var zainExt = document.getElementById("udeal-zain-overlay-ext");
+      var zainClose = document.getElementById("udeal-zain-overlay-close");
+      var zainIframe = document.getElementById("udeal-zain-iframe");
+      var zainToast = document.getElementById("udeal-zain-toast");
+      var zainToastTimer = null;
       var currentLang = "ar";
 
       function detectStoredLang() {
@@ -365,8 +532,58 @@ function buildHostShellHtml(localPath: string, search: string): string {
           if (ev.target === noticeOverlay) closeDemoModal();
         });
       }
+      function closeZainOverlay() {
+        if (zainOverlay) zainOverlay.classList.remove("open");
+        if (zainIframe) zainIframe.src = "about:blank";
+      }
+
+      function showZainToast(label, lang) {
+        if (!zainToast || !label) return;
+        zainToast.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+        zainToast.textContent = label;
+        zainToast.classList.add("show");
+        if (zainToastTimer) clearTimeout(zainToastTimer);
+        zainToastTimer = setTimeout(function () {
+          zainToast.classList.remove("show");
+        }, 2800);
+      }
+
+      function resolveMapEmbedUrl(rawUrl, title, lang) {
+        var u = String(rawUrl || "").trim();
+        var lowerU = u.toLowerCase();
+        if (lowerU.indexOf("google.com/maps/embed") !== -1 || lowerU.indexOf("output=embed") !== -1) {
+          return u;
+        }
+        var hl = lang === "en" ? "en" : "ar";
+        try {
+          var parsed = new URL(u);
+          var qParam = parsed.searchParams.get("q") || parsed.searchParams.get("query");
+          if (qParam) {
+            return "https://maps.google.com/maps?q=" + encodeURIComponent(qParam) + "&hl=" + hl + "&z=15&output=embed";
+          }
+          var atMatch = parsed.pathname.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+          if (atMatch) {
+            return "https://maps.google.com/maps?q=" + atMatch[1] + "," + atMatch[2] + "&hl=" + hl + "&z=15&output=embed";
+          }
+        } catch (e) {}
+        var query = (title ? title + " " : "") + "Suzuki Najeeb Auto Saudi Arabia";
+        return "https://maps.google.com/maps?q=" + encodeURIComponent(query) + "&hl=" + hl + "&z=14&output=embed";
+      }
+
+      window.__suzukiCloseOverlay = closeZainOverlay;
+
+      if (zainClose) zainClose.addEventListener("click", closeZainOverlay);
+      if (zainOverlay) {
+        zainOverlay.addEventListener("click", function (ev) {
+          if (ev.target === zainOverlay) closeZainOverlay();
+        });
+      }
+
       window.addEventListener("keydown", function (ev) {
-        if (ev.key === "Escape") closeDemoModal();
+        if (ev.key === "Escape") {
+          closeDemoModal();
+          closeZainOverlay();
+        }
       });
 
       function toFrameUrl(pathname, search, hash) {
@@ -459,6 +676,144 @@ function buildHostShellHtml(localPath: string, search: string): string {
       // Backward-compatible navigation aliases
       window.__niceoneLiveNavigate = window.__suzukiLiveNavigate;
       window.__alawalyLiveNavigate = window.__suzukiLiveNavigate;
+
+      // Track last agent-initiated navigation so page_changed only fires on visitor navigation
+      window.__suzukiLastAgentNav = { route: "", at: 0 };
+
+      window.__suzukiZainNavigate = function (req) {
+        try {
+          if (!req || typeof req !== "object") {
+            return { ok: false, error: "Invalid navigate payload" };
+          }
+          var action = String(req.action || "navigate").toLowerCase();
+          var kind = String(req.kind || "page").toLowerCase();
+          var lang = req.lang === "en" ? "en" : "ar";
+          var title = String(req.title || "").trim();
+          var rawUrl = String(req.url || "").trim();
+          var rawRoute = String(req.route || "").trim();
+          var useOverlay =
+            req.new_tab === true ||
+            action === "open_360" ||
+            kind === "view_360" ||
+            kind === "map";
+
+          if (useOverlay) {
+            var targetHref = rawUrl || rawRoute;
+            if (!targetHref) {
+              return { ok: false, error: "Missing url for overlay" };
+            }
+            if (!zainOverlay || !zainIframe) {
+              window.open(targetHref, "_blank", "noopener,noreferrer");
+              return { ok: true };
+            }
+
+            if (zainPanel) zainPanel.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+            if (zainBadge) {
+              zainBadge.textContent =
+                kind === "map"
+                  ? lang === "en"
+                    ? "Map"
+                    : "الموقع"
+                  : "360°";
+            }
+            if (zainTitle) {
+              zainTitle.textContent =
+                title ||
+                (kind === "map"
+                  ? lang === "en"
+                    ? "Branch Location"
+                    : "موقع الفرع"
+                  : lang === "en"
+                    ? "360° Interactive View"
+                    : "عرض 360° تفاعلي");
+            }
+            if (zainExt) {
+              zainExt.setAttribute("href", targetHref);
+              zainExt.textContent =
+                kind === "map"
+                  ? lang === "en"
+                    ? "Open in Google Maps ↗"
+                    : "فتح في خرائط جوجل ↗"
+                  : lang === "en"
+                    ? "Open in New Tab ↗"
+                    : "فتح في نافذة جديدة ↗";
+            }
+
+            var embedSrc =
+              kind === "map"
+                ? resolveMapEmbedUrl(targetHref, title, lang)
+                : targetHref;
+            zainIframe.src = embedSrc;
+            zainOverlay.classList.add("open");
+            return { ok: true };
+          }
+
+          // Regular in-site navigation: close any open overlay first
+          closeZainOverlay();
+
+          var targetPath = rawRoute;
+          if (!targetPath && rawUrl) {
+            try {
+              var parsedUrl = new URL(rawUrl, window.location.origin);
+              targetPath = parsedUrl.pathname + parsedUrl.search + parsedUrl.hash;
+            } catch (e) {}
+          }
+          if (!targetPath) {
+            return { ok: false, error: "Missing route or url" };
+          }
+
+          var normalizedPath = targetPath;
+          try {
+            var normUrl = new URL(targetPath, window.location.origin);
+            normUrl.searchParams.delete("__frame");
+            normalizedPath =
+              (normUrl.pathname || "/") +
+              (normUrl.searchParams.toString() ? "?" + normUrl.searchParams.toString() : "") +
+              (normUrl.hash || "");
+            window.__suzukiLastAgentNav = {
+              route: normUrl.pathname || "/",
+              at: Date.now(),
+            };
+          } catch (e) {
+            window.__suzukiLastAgentNav = {
+              route: targetPath.split("?")[0].split("#")[0] || "/",
+              at: Date.now(),
+            };
+          }
+
+          // Sync requested language if provided
+          if (req.lang === "ar" || req.lang === "en") {
+            try {
+              window.localStorage.setItem("i18nextLng", req.lang);
+            } catch (e) {}
+            updateTopDisclaimerBar(req.lang);
+            try {
+              if (
+                frame &&
+                frame.contentWindow &&
+                typeof frame.contentWindow.__suzukiSetLang === "function"
+              ) {
+                frame.contentWindow.__suzukiSetLang(req.lang);
+              }
+            } catch (e) {}
+          }
+
+          var navOk = window.__suzukiLiveNavigate(normalizedPath);
+          if (!navOk) {
+            return { ok: false, error: "Navigation rejected for target: " + normalizedPath };
+          }
+
+          if (title) {
+            showZainToast(title, lang);
+          }
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: err && err.message ? err.message : String(err),
+          };
+        }
+      };
 
       window.addEventListener("message", function (event) {
         if (!event.data || !event.data.type) return;
@@ -785,7 +1140,7 @@ function transformSuzukiHtml(html: string): string {
     window.addEventListener("hashchange", notifyParent);
     window.addEventListener("popstate", notifyParent);
 
-    // 4. Instant client-side SPA navigation for React Router
+    // 4. Instant client-side SPA navigation & language sync for React Router
     window.__suzukiSpaNavigate = function (targetUrl) {
       try {
         var parsed = new URL(targetUrl, window.location.origin);
@@ -795,6 +1150,33 @@ function transformSuzukiHtml(html: string): string {
         window.scrollTo(0, 0);
         setTimeout(notifyParent, 80);
         setTimeout(notifyParent, 350);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
+
+    window.__suzukiSetLang = function (lang) {
+      try {
+        if (lang !== "ar" && lang !== "en") return false;
+        window.localStorage.setItem("i18nextLng", lang);
+        var cur = detectCurrentLang();
+        if (cur !== lang) {
+          // Click the Suzuki header language switcher button if present so React i18next updates live
+          var candidates = document.querySelectorAll("button, a, span, div");
+          for (var i = 0; i < candidates.length; i++) {
+            var el = candidates[i];
+            if (el.children && el.children.length > 2) continue;
+            var txt = (el.textContent || "").trim();
+            if (
+              (lang === "ar" && (txt === "العربية" || txt === "AR")) ||
+              (lang === "en" && (txt === "EN" || txt === "English"))
+            ) {
+              el.click();
+              break;
+            }
+          }
+        }
         return true;
       } catch (e) {
         return false;
