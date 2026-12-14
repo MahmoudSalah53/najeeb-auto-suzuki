@@ -16,20 +16,21 @@ interface TriggerProps {
 const SVW_CSS = `
 /* Voice FAB — one element morphs from the face circle into the session pill */
 .svw-root {
-  --svw-accent: #c62828;
-  --svw-accent-hover: #b71c1c;
-  --svw-accent-soft: #fce8e8;
-  --svw-accent-ink: #c62828;
-  --svw-accent-glow: rgba(198, 40, 40, 0.35);
-  --svw-accent-pulse: rgba(198, 40, 40, 0.2);
+  --svw-accent: #17295a;
+  --svw-accent-hover: #0e1c42;
+  --svw-accent-bright: #007cc5;
+  --svw-accent-soft: #e6ecf6;
+  --svw-accent-ink: #17295a;
+  --svw-accent-glow: rgba(23, 41, 90, 0.38);
+  --svw-accent-pulse: rgba(0, 124, 197, 0.28);
   --svw-on-accent: #ffffff;
   --svw-logo-filter: none;
-  --svw-face-ring: rgba(255, 255, 255, 0.18);
-  --svw-fg0: #000000;
-  --svw-fg1: #3b3b3b;
+  --svw-face-ring: rgba(255, 255, 255, 0.22);
+  --svw-fg0: #0f172a;
+  --svw-fg1: #334155;
   --svw-circle: 60px;
-  --svw-tease: 168px;
-  --svw-tease-text: 110px;
+  --svw-tease: 162px;
+  --svw-tease-text: 104px;
   --svw-open-w: 298px;
   --svw-open-h: 64px;
   --svw-face-open: 54px;
@@ -138,15 +139,15 @@ const SVW_CSS = `
   background: linear-gradient(
     90deg,
     var(--svw-accent-hover) 0%,
-    var(--svw-accent) 55%,
-    var(--svw-accent) 100%
+    var(--svw-accent) 60%,
+    #1f3878 100%
   );
   opacity: 1;
 }
 
 .svw-bg--open {
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(23, 41, 90, 0.12);
   opacity: 0;
 }
 
@@ -165,7 +166,7 @@ const SVW_CSS = `
   right: 0;
   z-index: 1;
   width: 4px;
-  background: linear-gradient(180deg, var(--svw-accent-hover), var(--svw-accent));
+  background: linear-gradient(180deg, var(--svw-accent-bright), var(--svw-accent));
   pointer-events: none;
   display: none;
 }
