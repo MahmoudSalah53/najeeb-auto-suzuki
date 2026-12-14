@@ -71,7 +71,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       gap: 10px;
       padding: 6px 14px;
       background: linear-gradient(90deg, #0b1424 0%, #101c33 50%, #0b1424 100%);
-      border-bottom: 1px solid rgba(240, 165, 40, 0.35);
+      border-bottom: 1px solid rgba(0, 180, 197, 0.4);
       color: #cbd5e1;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Roboto, sans-serif;
       font-size: 12.5px;
@@ -81,7 +81,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       flex-wrap: wrap;
     }
     #eracoda-top-disclaimer .ep-top-logo {
-      height: 13px;
+      height: 20px;
       width: auto;
       display: block;
       flex: 0 0 auto;
@@ -97,7 +97,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       font-weight: 600;
     }
     #eracoda-top-disclaimer a {
-      color: #f0a528;
+      color: #22d3ee;
       font-weight: 600;
       text-decoration: none;
       direction: ltr;
@@ -176,7 +176,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       color: #ffffff;
     }
     #eracoda-demo-notice-logo {
-      height: 28px;
+      height: 46px;
       width: auto;
       display: block;
       margin: 0 auto 16px;
@@ -194,7 +194,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       color: #cbd5e1;
     }
     #eracoda-demo-notice-body strong {
-      color: #f0a528;
+      color: #22d3ee;
       font-weight: 600;
     }
     .eracoda-demo-actions {
@@ -210,7 +210,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       width: 100%;
       height: 44px;
       border-radius: 10px;
-      background: #f0a528;
+      background: #00b4c5;
       color: #0b1424;
       font-size: 14.5px;
       font-weight: 700;
@@ -218,7 +218,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
       transition: background .15s;
     }
     #eracoda-demo-notice-go:hover {
-      background: #f5b942;
+      background: #22d3ee;
     }
     #eracoda-demo-notice-back {
       width: 100%;
@@ -240,7 +240,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
 </head>
 <body>
   <div id="eracoda-top-disclaimer" dir="rtl">
-    <img class="ep-top-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+    <img class="ep-top-logo" src="/udeal-logo-compact.png" alt="Udeal" />
     <span class="ep-top-sep" aria-hidden="true"></span>
     <span id="eracoda-top-disclaimer-text"></span>
   </div>
@@ -254,7 +254,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
   <div id="eracoda-demo-notice-overlay" role="dialog" aria-modal="true" aria-labelledby="eracoda-demo-notice-title">
     <div id="eracoda-demo-notice-card">
       <button type="button" id="eracoda-demo-notice-close" aria-label="Close">&times;</button>
-      <img id="eracoda-demo-notice-logo" src="/eracoda-logo-dark.png" alt="EraCoda" />
+      <img id="eracoda-demo-notice-logo" src="/udeal-logo-dark.png" alt="Udeal" />
       <h2 id="eracoda-demo-notice-title">هذا الموقع للعرض والتجربة فقط</h2>
       <p id="eracoda-demo-notice-body"></p>
       <div class="eracoda-demo-actions">
@@ -308,13 +308,13 @@ function buildHostShellHtml(localPath: string, search: string): string {
           document.documentElement.dir = "ltr";
           topBar.setAttribute("dir", "ltr");
           topBarText.innerHTML =
-            '<strong>Technical Demo</strong> by EraCoda for AI voice assistant preview — Not the official Najeeb Auto Suzuki website. Visit <a href="https://www.suzukinajeebauto.com/" target="_blank" rel="noopener noreferrer">suzukinajeebauto.com</a>';
+            '<strong>Technical Demo</strong> by Udeal for AI voice assistant preview — Not the official Najeeb Auto Suzuki website. Visit <a href="https://www.suzukinajeebauto.com/" target="_blank" rel="noopener noreferrer">suzukinajeebauto.com</a>';
         } else {
           document.documentElement.lang = "ar";
           document.documentElement.dir = "rtl";
           topBar.setAttribute("dir", "rtl");
           topBarText.innerHTML =
-            'هذه <strong>بيئة عرض وتجربة تقنية</strong> من EraCoda لاستعراض المساعد الصوتي، وليست الموقع الرسمي لنجيب أوتو سوزوكي — للموقع الرسمي: <a href="https://www.suzukinajeebauto.com/" target="_blank" rel="noopener noreferrer">suzukinajeebauto.com</a>';
+            'هذه <strong>بيئة عرض وتجربة تقنية</strong> من Udeal لاستعراض المساعد الصوتي، وليست الموقع الرسمي لنجيب أوتو سوزوكي — للموقع الرسمي: <a href="https://www.suzukinajeebauto.com/" target="_blank" rel="noopener noreferrer">suzukinajeebauto.com</a>';
         }
         syncTopBarHeight();
       }
@@ -337,7 +337,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
           noticeCard.setAttribute("dir", "ltr");
           noticeTitle.textContent = "Demo Environment Only";
           noticeBody.innerHTML =
-            "This site is a technical demo by <strong>EraCoda</strong> to showcase the AI voice assistant. Live booking and inquiry submissions are disabled here. To submit a real request, please visit the official Najeeb Auto Suzuki website.";
+            "This site is a technical demo by <strong>Udeal</strong> to showcase the AI voice assistant. Live booking and inquiry submissions are disabled here. To submit a real request, please visit the official Najeeb Auto Suzuki website.";
           noticeGo.textContent = "Go to Official Najeeb Auto Suzuki (suzukinajeebauto.com)";
           noticeGo.setAttribute("href", "https://www.suzukinajeebauto.com/");
           noticeBack.textContent = "Continue Browsing";
@@ -345,7 +345,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
           noticeCard.setAttribute("dir", "rtl");
           noticeTitle.textContent = "هذا الموقع للعرض والتجربة فقط";
           noticeBody.innerHTML =
-            "هذه بيئة عرض تقنية مقدّمة من <strong>EraCoda</strong> لتجربة المساعد الصوتي الذكي، ولا يتم إرسال طلبات الحجز أو التواصل الفعلية من خلالها. لإرسال طلب حقيقي يُرجى التوجه إلى الموقع الرسمي لنجيب أوتو سوزوكي.";
+            "هذه بيئة عرض تقنية مقدّمة من <strong>Udeal</strong> لتجربة المساعد الصوتي الذكي، ولا يتم إرسال طلبات الحجز أو التواصل الفعلية من خلالها. لإرسال طلب حقيقي يُرجى التوجه إلى الموقع الرسمي لنجيب أوتو سوزوكي.";
           noticeGo.textContent = "التوجه إلى موقع نجيب أوتو سوزوكي الرسمي (suzukinajeebauto.com)";
           noticeGo.setAttribute("href", "https://www.suzukinajeebauto.com/");
           noticeBack.textContent = "العودة للتصفح";
@@ -598,8 +598,8 @@ function transformSuzukiHtml(html: string): string {
       } else {
         window.alert(
           lang === "en"
-            ? "Demo environment only by EraCoda. Please visit https://www.suzukinajeebauto.com/ to submit real inquiries or bookings."
-            : "هذا الموقع للعرض والتجربة فقط من EraCoda. لإرسال طلبات حقيقية يرجى زيارة الموقع الرسمي https://www.suzukinajeebauto.com/"
+            ? "Demo environment only by Udeal. Please visit https://www.suzukinajeebauto.com/ to submit real inquiries or bookings."
+            : "هذا الموقع للعرض والتجربة فقط من Udeal. لإرسال طلبات حقيقية يرجى زيارة الموقع الرسمي https://www.suzukinajeebauto.com/"
         );
       }
     }

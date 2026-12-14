@@ -778,7 +778,7 @@ export const rpcHandlers = {
       }
     }
     return createErrorResponse(
-      "This is a technical demo environment by EraCoda. Real submissions are disabled — please visit https://www.suzukinajeebauto.com/.",
+      "This is a technical demo environment by Udeal. Real submissions are disabled — please visit https://www.suzukinajeebauto.com/.",
     );
   },
 };
