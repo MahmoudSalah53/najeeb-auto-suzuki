@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Najeeb Auto Suzuki",
+  "version": "2.2.0",
+  "description": "Voice agent embed for Najeeb Auto Suzuki (suzukinajeebauto.com)",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "notifications",
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "*://*.suzukinajeebauto.com/*",
+    "*://suzukinajeebauto.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.suzukinajeebauto.com/*", "*://suzukinajeebauto.com/*"],
+      "js": ["csp-remover.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.suzukinajeebauto.com/*", "*://suzukinajeebauto.com/*"],
+      "js": ["content-script.js"],
+      "run_at": "document_end",
+      "all_frames": false
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Najeeb Auto Suzuki"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "embed-popup.js",
+        "fetch-proxy.js",
+        "iframe-wrapper.html",
+        "iframe-wrapper.js",
+        "page-automation.js"
+      ],
+      "matches": ["*://*.suzukinajeebauto.com/*", "*://suzukinajeebauto.com/*"]
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "csp_rules",
+        "enabled": true,
+        "path": "csp-rules.json"
+      }
+    ]
+  }
+}
