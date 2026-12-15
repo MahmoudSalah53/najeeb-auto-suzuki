@@ -7,7 +7,35 @@ const DEFAULT_MOBILE_CHROME_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1";
 
 const STATIC_FILE_EXT_RE =
-  /\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|pdf|mp4|webm|json|xml|txt)$/i;
+  /\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|webp|avif|svg|ico|cur|woff2?|ttf|eot|otf|pdf|mp4|webm|mp3|wav|ogg|json|xml|txt|one3d|glb|gltf|bin|wasm|env|dds|ktx2?|hdr|exr|babylon|obj|mtl|fbx|gz|br)$/i;
+
+const MODEL_360_FALLBACK_IMAGES: Record<string, string> = {
+  CI: "/static/media/360-ciaz.3283874d8f5c5533dd02.png",
+  ER: "/static/media/360-ertiga.b1ce45e877de2476ae8b.png",
+  BZ: "/static/media/360-baleno.f8c3c58b6d69b1c913d0.png",
+  GV: "/static/media/360-grand-vitara.c9a6d2adefdacb4100a7.png",
+  DI: "/static/media/dzire-home.6862964099e7171e11f0.png",
+  SR: "/static/media/360-swift.e352b7aa21e7086a7c32.png",
+  FR: "/static/media/360-fronx.67b857c3e1ce8eaae533.png",
+};
+
+/**
+ * Remove internal __frame param WITHOUT turning valueless params like `?ER`
+ * (used by /360-config/car-model-selected.html?ER) into `?ER=`.
+ */
+function stripFrameParam(rawSearch: string): string {
+  const raw = (rawSearch || "").replace(/^\?/, "");
+  if (!raw) return "";
+  const parts = raw
+    .split("&")
+    .filter((part) => part.length > 0 && part !== "__frame" && !part.startsWith("__frame="));
+  return parts.length > 0 ? `?${parts.join("&")}` : "";
+}
+
+function appendFrameParam(rawSearch: string): string {
+  const cleaned = stripFrameParam(rawSearch).replace(/^\?/, "");
+  return cleaned ? `?${cleaned}&__frame=1` : "?__frame=1";
+}
 
 function getUpstreamUserAgent(incomingUa?: string | null): string {
   if (!incomingUa) return DEFAULT_CHROME_UA;
@@ -18,9 +46,7 @@ function getUpstreamUserAgent(incomingUa?: string | null): string {
 }
 
 function buildHostShellHtml(localPath: string, search: string): string {
-  const params = new URLSearchParams(search || "");
-  params.set("__frame", "1");
-  const initialFrameSrc = `${localPath}?${params.toString()}`;
+  const initialFrameSrc = `${localPath}${appendFrameParam(search)}`;
   const defaultTitle = "Najeeb Auto Suzuki | نجيب أوتو سوزوكي";
 
   return `<!DOCTYPE html>
@@ -586,22 +612,120 @@ function buildHostShellHtml(localPath: string, search: string): string {
         }
       });
 
-      function toFrameUrl(pathname, search, hash) {
-        var params = new URLSearchParams(search || "");
-        params.set("__frame", "1");
-        var qs = params.toString();
-        return pathname + (qs ? "?" + qs : "") + (hash || "");
+      function stripFrameParam(rawSearch) {
+        var raw = String(rawSearch || "");
+        if (raw.charAt(0) === "?") raw = raw.slice(1);
+        if (!raw) return "";
+        var parts = raw.split("&").filter(function (part) {
+          return part.length > 0 && part !== "__frame" && part.indexOf("__frame=") !== 0;
+        });
+        return parts.length > 0 ? "?" + parts.join("&") : "";
       }
 
-      // Clean any leftover __frame param from the top-level browser URL bar
+      function appendFrameParam(rawSearch) {
+        var cleaned = stripFrameParam(rawSearch);
+        if (cleaned.charAt(0) === "?") cleaned = cleaned.slice(1);
+        return cleaned ? "?" + cleaned + "&__frame=1" : "?__frame=1";
+      }
+
+      var CAR_ID_TO_360_CODE = {
+        ciaz: "CI",
+        ertiga: "ER",
+        baleno: "BZ",
+        "grand-vitara": "GV",
+        dzire: "DI",
+        swift: "SR",
+        fronx: "FR",
+      };
+
+      function normalize360Search(rawSearch, carId) {
+        var cleaned = stripFrameParam(rawSearch);
+        var raw = cleaned.charAt(0) === "?" ? cleaned.slice(1) : cleaned;
+        var mappedCode = carId ? CAR_ID_TO_360_CODE[String(carId).toLowerCase()] || "" : "";
+
+        if (raw) {
+          // Handle ?model_code=ER or ?model=ER
+          var eqIdx = raw.indexOf("=");
+          if (eqIdx > 0) {
+            var k = raw.slice(0, eqIdx).toLowerCase();
+            var v = raw.slice(eqIdx + 1).split("&")[0].trim();
+            if ((k === "model_code" || k === "model" || k === "code") && v.length >= 2) {
+              return "?" + v.slice(0, 2).toUpperCase();
+            }
+            // Handle mangled ?ER= (trailing '=' with empty value)
+            if (v === "" && k.length === 2) {
+              return "?" + k.toUpperCase();
+            }
+          } else if (raw.length === 2) {
+            return "?" + raw.toUpperCase();
+          }
+          return "?" + raw;
+        }
+
+        return mappedCode ? "?" + mappedCode : "";
+      }
+
+      function resolve360EmbedInfo(rawUrl, rawRoute, carId) {
+        var mappedCode = carId ? CAR_ID_TO_360_CODE[String(carId).toLowerCase()] || "" : "";
+        var candidate = String(rawUrl || rawRoute || "").trim();
+        if (!candidate) {
+          var fallbackPath = mappedCode
+            ? "/360-config/car-model-selected.html?" + mappedCode
+            : "/360-config/index.html";
+          return {
+            embedSrc:
+              fallbackPath.split("?")[0] +
+              appendFrameParam(fallbackPath.indexOf("?") !== -1 ? fallbackPath.slice(fallbackPath.indexOf("?")) : ""),
+            externalHref: "https://www.suzukinajeebauto.com" + fallbackPath,
+          };
+        }
+
+        try {
+          var parsed = new URL(candidate, window.location.origin);
+          var isSuzukiHost =
+            parsed.hostname === "suzukinajeebauto.com" ||
+            parsed.hostname === "www.suzukinajeebauto.com" ||
+            parsed.origin === window.location.origin;
+
+          if (isSuzukiHost) {
+            var p = parsed.pathname || "/";
+            var s = stripFrameParam(parsed.search || "");
+            var h = parsed.hash || "";
+
+            if (p === "/360-config" || p === "/360-config/" || p === "/360-config/index.html") {
+              if (mappedCode) {
+                p = "/360-config/car-model-selected.html";
+                s = "?" + mappedCode;
+              } else {
+                p = "/360-config/index.html";
+              }
+            } else if (p === "/360-config/car-model-selected.html") {
+              s = normalize360Search(s, carId);
+            }
+
+            return {
+              embedSrc: p + appendFrameParam(s) + h,
+              externalHref: "https://www.suzukinajeebauto.com" + p + s + h,
+            };
+          }
+        } catch (e) {}
+
+        return {
+          embedSrc: candidate,
+          externalHref: candidate,
+        };
+      }
+
+      function toFrameUrl(pathname, search, hash) {
+        return pathname + appendFrameParam(search || "") + (hash || "");
+      }
+
+      // Clean any leftover __frame param from the top-level browser URL bar without mangling ?ER
       try {
-        var topUrl = new URL(window.location.href);
-        if (topUrl.searchParams.has("__frame")) {
-          topUrl.searchParams.delete("__frame");
-          var cleanTop =
-            topUrl.pathname +
-            (topUrl.searchParams.toString() ? "?" + topUrl.searchParams.toString() : "") +
-            topUrl.hash;
+        var rawTopSearch = window.location.search || "";
+        var cleanedTopSearch = stripFrameParam(rawTopSearch);
+        if (cleanedTopSearch !== rawTopSearch) {
+          var cleanTop = window.location.pathname + cleanedTopSearch + window.location.hash;
           window.history.replaceState(null, "", cleanTop);
         }
       } catch (e) {}
@@ -630,11 +754,12 @@ function buildHostShellHtml(localPath: string, search: string): string {
           }
 
           var targetPath = parsed.pathname || "/";
-          var targetSearchParams = new URLSearchParams(parsed.search || "");
-          targetSearchParams.delete("__frame");
-          var targetSearch = targetSearchParams.toString()
-            ? "?" + targetSearchParams.toString()
-            : "";
+          var targetSearch = stripFrameParam(parsed.search || "");
+          if (targetPath === "/360-config" || targetPath === "/360-config/") {
+            targetPath = "/360-config/index.html";
+          } else if (targetPath === "/360-config/car-model-selected.html") {
+            targetSearch = normalize360Search(targetSearch, "");
+          }
           var targetHash = parsed.hash || "";
           var cleanUrl = targetPath + targetSearch + targetHash;
 
@@ -642,8 +767,13 @@ function buildHostShellHtml(localPath: string, search: string): string {
           window.__suzukiCurrentUrl = "https://www.suzukinajeebauto.com" + cleanUrl;
 
           if (frame) {
+            var isTarget360 = targetPath.indexOf("/360-config") === 0;
             try {
               var currentFrameLoc = frame.contentWindow && frame.contentWindow.location;
+              var isCurrent360 =
+                currentFrameLoc &&
+                typeof currentFrameLoc.pathname === "string" &&
+                currentFrameLoc.pathname.indexOf("/360-config") === 0;
               if (
                 currentFrameLoc &&
                 currentFrameLoc.origin === window.location.origin &&
@@ -654,6 +784,8 @@ function buildHostShellHtml(localPath: string, search: string): string {
                 return true;
               }
               if (
+                !isTarget360 &&
+                !isCurrent360 &&
                 frame.contentWindow &&
                 typeof frame.contentWindow.__suzukiSpaNavigate === "function"
               ) {
@@ -699,11 +831,21 @@ function buildHostShellHtml(localPath: string, search: string): string {
 
           if (useOverlay) {
             var targetHref = rawUrl || rawRoute;
-            if (!targetHref) {
+            var resolved360 =
+              kind === "map"
+                ? null
+                : resolve360EmbedInfo(rawUrl, rawRoute, req.car_id);
+            if (kind === "map" && !targetHref) {
               return { ok: false, error: "Missing url for overlay" };
             }
+            var extHref =
+              kind === "map"
+                ? targetHref
+                : resolved360
+                  ? resolved360.externalHref
+                  : targetHref;
             if (!zainOverlay || !zainIframe) {
-              window.open(targetHref, "_blank", "noopener,noreferrer");
+              window.open(extHref, "_blank", "noopener,noreferrer");
               return { ok: true };
             }
 
@@ -728,7 +870,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
                     : "عرض 360° تفاعلي");
             }
             if (zainExt) {
-              zainExt.setAttribute("href", targetHref);
+              zainExt.setAttribute("href", extHref);
               zainExt.textContent =
                 kind === "map"
                   ? lang === "en"
@@ -742,7 +884,9 @@ function buildHostShellHtml(localPath: string, search: string): string {
             var embedSrc =
               kind === "map"
                 ? resolveMapEmbedUrl(targetHref, title, lang)
-                : targetHref;
+                : resolved360
+                  ? resolved360.embedSrc
+                  : targetHref;
             zainIframe.src = embedSrc;
             zainOverlay.classList.add("open");
             return { ok: true };
@@ -765,11 +909,8 @@ function buildHostShellHtml(localPath: string, search: string): string {
           var normalizedPath = targetPath;
           try {
             var normUrl = new URL(targetPath, window.location.origin);
-            normUrl.searchParams.delete("__frame");
-            normalizedPath =
-              (normUrl.pathname || "/") +
-              (normUrl.searchParams.toString() ? "?" + normUrl.searchParams.toString() : "") +
-              (normUrl.hash || "");
+            var normSearch = stripFrameParam(normUrl.search || "");
+            normalizedPath = (normUrl.pathname || "/") + normSearch + (normUrl.hash || "");
             window.__suzukiLastAgentNav = {
               route: normUrl.pathname || "/",
               at: Date.now(),
@@ -820,9 +961,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
 
         if (event.data.type === "suzuki-frame-load") {
           var path = event.data.path || "/";
-          var searchParams = new URLSearchParams(event.data.search || "");
-          searchParams.delete("__frame");
-          var search = searchParams.toString() ? "?" + searchParams.toString() : "";
+          var search = stripFrameParam(event.data.search || "");
           var hash = event.data.hash || "";
           var title = event.data.title;
           var cleanUrl = path + search + hash;
@@ -859,11 +998,21 @@ function buildHostShellHtml(localPath: string, search: string): string {
 
       window.addEventListener("popstate", function () {
         if (!frame) return;
-        var cleanUrl =
-          window.location.pathname + window.location.search + window.location.hash;
+        var popPath = window.location.pathname || "/";
+        var cleanUrl = popPath + window.location.search + window.location.hash;
         window.__suzukiCurrentUrl = "https://www.suzukinajeebauto.com" + cleanUrl;
         try {
+          var curFramePath =
+            frame.contentWindow &&
+            frame.contentWindow.location &&
+            frame.contentWindow.location.pathname
+              ? frame.contentWindow.location.pathname
+              : "";
+          var crosses360 =
+            popPath.indexOf("/360-config") === 0 ||
+            curFramePath.indexOf("/360-config") === 0;
           if (
+            !crosses360 &&
             frame.contentWindow &&
             typeof frame.contentWindow.__suzukiSpaNavigate === "function"
           ) {
@@ -873,7 +1022,7 @@ function buildHostShellHtml(localPath: string, search: string): string {
           }
         } catch (e) {}
         frame.src = toFrameUrl(
-          window.location.pathname,
+          popPath,
           window.location.search,
           window.location.hash,
         );
@@ -913,18 +1062,44 @@ function transformSuzukiHtml(html: string): string {
     (_match, quote, path) => `src=${quote}${path || "/"}${quote}`,
   );
 
+  // Replace decommissioned Azure CDN placeholder images in /360-config HTML
+  output = output.replace(
+    /https?:\/\/showroomapp\.azureedge\.net\/[^"'\s)]+/gi,
+    "/static/media/360-ertiga.b1ce45e877de2476ae8b.png",
+  );
+
   const bridgeScript = `
 <script>
   (function () {
-    // 1. Strip internal __frame=1 query param before React Router boots
+    function stripFrameParam(rawSearch) {
+      var raw = String(rawSearch || "");
+      if (raw.charAt(0) === "?") raw = raw.slice(1);
+      if (!raw) return "";
+      var parts = raw.split("&").filter(function (part) {
+        return part.length > 0 && part !== "__frame" && part.indexOf("__frame=") !== 0;
+      });
+      return parts.length > 0 ? "?" + parts.join("&") : "";
+    }
+
+    // 1. Strip internal __frame=1 query param before React Router / One3D boots, preserving bare params like ?ER
     try {
-      var initUrl = new URL(window.location.href);
-      if (initUrl.searchParams.has("__frame")) {
-        initUrl.searchParams.delete("__frame");
-        var cleanInit =
-          initUrl.pathname +
-          (initUrl.searchParams.toString() ? "?" + initUrl.searchParams.toString() : "") +
-          initUrl.hash;
+      var rawInitSearch = window.location.search || "";
+      var cleanInitSearch = stripFrameParam(rawInitSearch);
+      if (window.location.pathname === "/360-config/car-model-selected.html" && cleanInitSearch) {
+        var qBody = cleanInitSearch.slice(1);
+        var eqIdx = qBody.indexOf("=");
+        if (eqIdx > 0) {
+          var qKey = qBody.slice(0, eqIdx).toLowerCase();
+          var qVal = qBody.slice(eqIdx + 1).split("&")[0].trim();
+          if ((qKey === "model_code" || qKey === "model" || qKey === "code") && qVal.length >= 2) {
+            cleanInitSearch = "?" + qVal.slice(0, 2).toUpperCase();
+          } else if (qVal === "" && qKey.length === 2) {
+            cleanInitSearch = "?" + qKey.toUpperCase();
+          }
+        }
+      }
+      if (cleanInitSearch !== rawInitSearch) {
+        var cleanInit = window.location.pathname + cleanInitSearch + window.location.hash;
         window.history.replaceState(null, "", cleanInit);
       }
     } catch (e) {}
@@ -969,6 +1144,9 @@ function transformSuzukiHtml(html: string): string {
     // 2. Rewrite upstream APIs through same-origin proxy (avoiding CORS) and guard live CRM POST submissions
     function rewriteUpstreamUrl(rawUrl) {
       if (typeof rawUrl !== "string") return rawUrl;
+      if (rawUrl === "./js/model.json" || rawUrl === "/360-config/js/model.json") {
+        return "/360-config/js/model.json?v=2";
+      }
       if (
         rawUrl.startsWith("https://api.admin-panel.nhcholding.com") ||
         rawUrl.startsWith("https://najeebapi.suzukinajeebauto.com") ||
@@ -1075,9 +1253,7 @@ function transformSuzukiHtml(html: string): string {
       if (notifyTimer) clearTimeout(notifyTimer);
       notifyTimer = setTimeout(function () {
         notifyTimer = null;
-        var sp = new URLSearchParams(window.location.search || "");
-        sp.delete("__frame");
-        var cleanSearch = sp.toString() ? "?" + sp.toString() : "";
+        var cleanSearch = stripFrameParam(window.location.search || "");
         var lang = detectCurrentLang();
         lastNotifiedLang = lang;
         window.parent.postMessage(
@@ -1215,14 +1391,29 @@ function transformSuzukiHtml(html: string): string {
         }
         try {
           var parsed = new URL(rawHref, window.location.origin);
-          if (
+          var isSuzukiOrigin =
             parsed.hostname === "suzukinajeebauto.com" ||
-            parsed.hostname === "www.suzukinajeebauto.com"
-          ) {
+            parsed.hostname === "www.suzukinajeebauto.com";
+          var is360SameOriginBlank =
+            parsed.origin === window.location.origin &&
+            parsed.pathname.indexOf("/360-config") === 0 &&
+            (link.getAttribute("target") || "").toLowerCase() === "_blank";
+
+          if (isSuzukiOrigin || is360SameOriginBlank) {
             e.preventDefault();
             e.stopPropagation();
-            var localTarget = (parsed.pathname || "/") + parsed.search + parsed.hash;
-            if (!window.__suzukiSpaNavigate(localTarget)) {
+            var localTarget =
+              (parsed.pathname || "/") + stripFrameParam(parsed.search || "") + (parsed.hash || "");
+            if (parsed.pathname.indexOf("/360-config") === 0) {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage(
+                  { type: "suzuki-frame-navigate", url: localTarget },
+                  "*"
+                );
+              } else {
+                window.location.href = localTarget;
+              }
+            } else if (!window.__suzukiSpaNavigate(localTarget)) {
               window.location.href = localTarget;
             }
           }
@@ -1250,15 +1441,25 @@ export async function handleSuzukiProxyRequest(
   const localPath = requestUrl.pathname || "/";
   void _slug;
 
-  const upstreamSearchParams = new URLSearchParams(requestUrl.searchParams);
-  upstreamSearchParams.delete("__frame");
-  const cleanSearch = upstreamSearchParams.toString()
-    ? `?${upstreamSearchParams.toString()}`
-    : "";
+  const cleanSearch = stripFrameParam(requestUrl.search);
 
-  // Proxy static assets directly with proper Referer (bypasses Cloudflare hotlink 403)
+  // Normalize /360-config (no trailing slash) so relative ./css and ./js assets resolve under /360-config/
+  if (localPath === "/360-config") {
+    return NextResponse.redirect(
+      new URL(`/360-config/index.html${requestUrl.search}`, requestUrl.origin),
+      302,
+    );
+  }
+
+  // Proxy static assets & all non-HTML /360-config/ resources directly with proper Referer
+  const is360Asset =
+    localPath.startsWith("/360-config/") &&
+    !localPath.toLowerCase().endsWith(".html") &&
+    localPath !== "/360-config/";
+
   if (
     STATIC_FILE_EXT_RE.test(localPath) ||
+    is360Asset ||
     localPath.startsWith("/static/") ||
     localPath.startsWith("/locales/") ||
     localPath.startsWith("/images/") ||
@@ -1270,7 +1471,9 @@ export async function handleSuzukiProxyRequest(
       const fetchHeaders: Record<string, string> = {
         "User-Agent": getUpstreamUserAgent(request.headers.get("user-agent")),
         Accept: request.headers.get("accept") || "*/*",
-        Referer: `${SUZUKI_UPSTREAM}/`,
+        Referer: localPath.startsWith("/360-config/")
+          ? `${SUZUKI_UPSTREAM}/360-config/index.html`
+          : `${SUZUKI_UPSTREAM}/`,
         Origin: SUZUKI_UPSTREAM,
       };
       const rangeHeader = request.headers.get("range");
@@ -1283,6 +1486,46 @@ export async function handleSuzukiProxyRequest(
         headers: fetchHeaders,
         cache: "no-store",
       });
+
+      // Patch decommissioned Azure CDN car thumbnail URLs in /360-config/js/model.json
+      if (
+        localPath === "/360-config/js/model.json" &&
+        request.method === "GET" &&
+        upstreamRes.ok
+      ) {
+        const rawJson = await upstreamRes.text();
+        try {
+          const models = JSON.parse(rawJson) as Record<
+            string,
+            Record<string, unknown>
+          >;
+          for (const [code, entry] of Object.entries(models)) {
+            if (
+              entry &&
+              typeof entry.img_path === "string" &&
+              entry.img_path.includes("showroomapp.azureedge.net") &&
+              MODEL_360_FALLBACK_IMAGES[code]
+            ) {
+              entry.img_path = MODEL_360_FALLBACK_IMAGES[code];
+            }
+          }
+          return NextResponse.json(models, {
+            status: 200,
+            headers: {
+              "Cache-Control": "no-store, no-cache, must-revalidate",
+            },
+          });
+        } catch {
+          return new NextResponse(rawJson, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+            },
+          });
+        }
+      }
+
       const body = request.method === "HEAD" ? null : await upstreamRes.arrayBuffer();
       const headers = new Headers({
         "Content-Type":
